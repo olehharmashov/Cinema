@@ -1,66 +1,43 @@
 ﻿using Application.Common.Interfaces;
 using Domain.Movies;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories;
 
-public class MovieRepository : IMovieRepository
+public class MovieRepository(ApplicationDbContext context) : IMovieRepository
 {
-    private readonly List<Movie> _movies = [];
-    private readonly object _lock = new();
-
-    public Task<IReadOnlyList<Movie>> GetAll(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Movie>> GetAll(CancellationToken cancellationToken)
     {
-        lock (_lock)
-        {
-            return Task.FromResult<IReadOnlyList<Movie>>(_movies.ToList());
-        }
+        return await context.Movies.ToListAsync(cancellationToken);
     }
 
-    public Task<Movie?> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<Movie?> GetById(Guid id, CancellationToken cancellationToken)
     {
-        lock (_lock)
-        {
-            return Task.FromResult(_movies.FirstOrDefault(x => x.Id == id));
-        }
+        return await context.Movies.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
-    public Task<Movie?> GetByTitle(string title, CancellationToken cancellationToken)
+    public async Task<Movie?> GetByTitle(string title, CancellationToken cancellationToken)
     {
-        lock (_lock)
-        {
-            return Task.FromResult(_movies.FirstOrDefault(x =>
-                string.Equals(x.Title, title, StringComparison.OrdinalIgnoreCase)));
-        }
+        return await context.Movies.FirstOrDefaultAsync(x => x.Title == title, cancellationToken);
     }
 
-    public Task<Movie> Add(Movie movie, CancellationToken cancellationToken)
+    public async Task<Movie> Add(Movie movie, CancellationToken cancellationToken)
     {
-        lock (_lock)
-        {
-            _movies.Add(movie);
-            return Task.FromResult(movie);
-        }
+        await context.Movies.AddAsync(movie, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return movie;
     }
 
-    public Task<Movie> Update(Movie movie, CancellationToken cancellationToken)
+    public async Task<Movie> Update(Movie movie, CancellationToken cancellationToken)
     {
-        lock (_lock)
-        {
-            var index = _movies.FindIndex(x => x.Id == movie.Id);
-            if (index >= 0)
-            {
-                _movies[index] = movie;
-            }
-            return Task.FromResult(movie);
-        }
+        context.Movies.Update(movie);
+        await context.SaveChangesAsync(cancellationToken);
+        return movie;
     }
 
-    public Task Delete(Movie movie, CancellationToken cancellationToken)
+    public async Task Delete(Movie movie, CancellationToken cancellationToken)
     {
-        lock (_lock)
-        {
-            _movies.RemoveAll(x => x.Id == movie.Id);
-            return Task.CompletedTask;
-        }
+        context.Movies.Remove(movie);
+        await context.SaveChangesAsync(cancellationToken);
     }
 }
