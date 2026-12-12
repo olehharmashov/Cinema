@@ -1,10 +1,11 @@
-﻿using Application.Common.Interfaces;
+﻿using Application.Common.Interfaces.Queries;
+using Application.Common.Interfaces.Repositories;
 using Domain.Movies;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories;
 
-public class MovieRepository(ApplicationDbContext context) : IMovieRepository
+public class MovieRepository(ApplicationDbContext context) : IMovieRepository, IMovieQueries
 {
     public async Task<IReadOnlyList<Movie>> GetAll(CancellationToken cancellationToken)
     {
@@ -41,3 +42,5 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository
         await context.SaveChangesAsync(cancellationToken);
     }
 }
+
+

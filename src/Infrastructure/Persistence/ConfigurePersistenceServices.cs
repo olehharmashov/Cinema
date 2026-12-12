@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces;
+﻿using Application.Common.Interfaces.Queries;
+using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -36,5 +37,8 @@ public static class ConfigurePersistenceServices
     {
         services.AddScoped<MovieRepository>();
         services.AddScoped<IMovieRepository>(provider => provider.GetRequiredService<MovieRepository>());
+        services.AddScoped<IMovieQueries>(provider => provider.GetRequiredService<MovieRepository>());
     }
 }
+
+

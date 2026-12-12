@@ -1,13 +1,14 @@
-﻿using Application.Common.Interfaces;
+﻿using Application.Common.Interfaces.Queries;
+using Application.Common.Interfaces.Repositories;
 using Application.Movies.Services.Abstract;
 using Domain.Movies;
 
 namespace Application.Movies.Services.Implementation;
 
-public class MovieService(IMovieRepository movieRepository) : IMovieService
+public class MovieService(IMovieRepository movieRepository, IMovieQueries movieQueries) : IMovieService
 {
     public async Task<IReadOnlyList<Movie>> GetMovies(CancellationToken cancellationToken)
-        => await movieRepository.GetAll(cancellationToken);
+        => await movieQueries.GetAll(cancellationToken);
 
     public async Task<Movie?> GetMovie(Guid id, CancellationToken cancellationToken)
         => await movieRepository.GetById(id, cancellationToken);
@@ -54,3 +55,5 @@ public class MovieService(IMovieRepository movieRepository) : IMovieService
         return true;
     }
 }
+
+
