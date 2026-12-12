@@ -9,7 +9,7 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
 {
     public async Task<IReadOnlyList<Movie>> GetAll(CancellationToken cancellationToken)
     {
-        return await context.Movies.ToListAsync(cancellationToken);
+        return await context.Movies.AsNoTracking().ToListAsync(cancellationToken);
     }
 
     public async Task<Movie?> GetById(Guid id, CancellationToken cancellationToken)
@@ -42,5 +42,6 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         await context.SaveChangesAsync(cancellationToken);
     }
 }
+
 
 

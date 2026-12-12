@@ -1,24 +1,28 @@
 ﻿using Api.Dtos;
-using Application.Movies.Services.Abstract;
+using Application.Common.Interfaces.Queries;
+using Application.Movies.Commands;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
 [Route("movies")]
 [ApiController]
-public class MoviesController(IMovieService movieService) : ControllerBase
+public class MoviesController(
+    ISender sender,
+    IMovieQueries movieQueries) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<MovieDto>>> GetMovies(CancellationToken cancellationToken)
     {
-        var movies = await movieService.GetMovies(cancellationToken);
+        var movies = await movieQueries.GetAll(cancellationToken);
         return movies.Select(MovieDto.FromDomainModel).ToList();
     }
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<MovieDto>> GetMovie(Guid id, CancellationToken cancellationToken)
     {
-        var movie = await movieService.GetMovie(id, cancellationToken);
+        var movie = await movieQueries.GetById(id, cancellationToken);
         if (movie is null)
         {
             return NotFound();
@@ -32,10 +36,17 @@ public class MoviesController(IMovieService movieService) : ControllerBase
         [FromBody] CreateMovieDto request,
         CancellationToken cancellationToken)
     {
+        var input = new CreateMovieCommand
+        {
+            Title = request.Title,
+            DurationMinutes = request.DurationMinutes,
+            ReleaseDate = request.ReleaseDate,
+            AgeRating = request.AgeRating
+        };
+
         try
         {
-            var movie = await movieService.Add(request.Title, request.DurationMinutes, request.ReleaseDate,
-                request.AgeRating, cancellationToken);
+            var movie = await sender.Send(input, cancellationToken);
             var dto = MovieDto.FromDomainModel(movie);
             return CreatedAtAction(nameof(GetMovie), new { id = dto.Id }, dto);
         }
@@ -51,10 +62,18 @@ public class MoviesController(IMovieService movieService) : ControllerBase
         [FromBody] UpdateMovieDto request,
         CancellationToken cancellationToken)
     {
+        var input = new UpdateMovieCommand
+        {
+            MovieId = id,
+            Title = request.Title,
+            DurationMinutes = request.DurationMinutes,
+            ReleaseDate = request.ReleaseDate,
+            AgeRating = request.AgeRating
+        };
+
         try
         {
-            var movie = await movieService.Update(id, request.Title, request.DurationMinutes, request.ReleaseDate,
-                request.AgeRating, cancellationToken);
+            var movie = await sender.Send(input, cancellationToken);
             if (movie is null)
             {
                 return NotFound();
@@ -71,7 +90,7 @@ public class MoviesController(IMovieService movieService) : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteMovie(Guid id, CancellationToken cancellationToken)
     {
-        var deleted = await movieService.Delete(id, cancellationToken);
+        var deleted = await sender.Send(new DeleteMovieCommand { MovieId = id }, cancellationToken);
         if (!deleted)
         {
             return NotFound();
