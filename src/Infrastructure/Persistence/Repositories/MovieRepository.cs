@@ -1,6 +1,7 @@
 ﻿using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Domain.Movies;
+using LanguageExt;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories;
@@ -12,14 +13,20 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         return await context.Movies.AsNoTracking().ToListAsync(cancellationToken);
     }
 
-    public async Task<Movie?> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<Option<Movie>> GetById(MovieId id, CancellationToken cancellationToken)
     {
-        return await context.Movies.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var entity = await context.Movies
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        return entity ?? Option<Movie>.None;
     }
 
-    public async Task<Movie?> GetByTitle(string title, CancellationToken cancellationToken)
+    public async Task<Option<Movie>> GetByTitle(string title, CancellationToken cancellationToken)
     {
-        return await context.Movies.FirstOrDefaultAsync(x => x.Title == title, cancellationToken);
+        var entity = await context.Movies
+            .FirstOrDefaultAsync(x => x.Title == title, cancellationToken);
+
+        return entity ?? Option<Movie>.None;
     }
 
     public async Task<Movie> Add(Movie movie, CancellationToken cancellationToken)
@@ -42,6 +49,7 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         await context.SaveChangesAsync(cancellationToken);
     }
 }
+
 
 
 

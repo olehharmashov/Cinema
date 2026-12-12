@@ -1,6 +1,8 @@
 ﻿using Api.Dtos;
 using Application.Common.Interfaces.Queries;
 using Application.Movies.Commands;
+using Application.Movies.Exceptions;
+using Domain.Movies;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,13 +24,10 @@ public class MoviesController(
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<MovieDto>> GetMovie(Guid id, CancellationToken cancellationToken)
     {
-        var movie = await movieQueries.GetById(id, cancellationToken);
-        if (movie is null)
-        {
-            return NotFound();
-        }
-
-        return MovieDto.FromDomainModel(movie);
+        var movie = await movieQueries.GetById(new MovieId(id), cancellationToken);
+        return movie.Match<ActionResult<MovieDto>>(
+            m => MovieDto.FromDomainModel(m),
+            () => NotFound());
     }
 
     [HttpPost]
@@ -44,16 +43,16 @@ public class MoviesController(
             AgeRating = request.AgeRating
         };
 
-        try
-        {
-            var movie = await sender.Send(input, cancellationToken);
-            var dto = MovieDto.FromDomainModel(movie);
-            return CreatedAtAction(nameof(GetMovie), new { id = dto.Id }, dto);
-        }
-        catch (ArgumentException exception)
-        {
-            return Conflict(exception.Message);
-        }
+        var result = await sender.Send(input, cancellationToken);
+        return result.Match<ActionResult<MovieDto>>(
+            movie =>
+            {
+                var dto = MovieDto.FromDomainModel(movie);
+                return CreatedAtAction(nameof(GetMovie), new { id = dto.Id }, dto);
+            },
+            error => error is MovieAlreadyExistsException
+                ? Conflict(error.Message)
+                : StatusCode(StatusCodes.Status500InternalServerError, error.Message));
     }
 
     [HttpPut("{id:guid}")]
@@ -99,3 +98,4 @@ public class MoviesController(
         return NoContent();
     }
 }
+

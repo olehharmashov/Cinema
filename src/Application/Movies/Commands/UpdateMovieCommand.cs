@@ -1,5 +1,6 @@
 ﻿using Application.Common.Interfaces.Repositories;
 using Domain.Movies;
+using LanguageExt;
 using MediatR;
 
 namespace Application.Movies.Commands;
@@ -18,14 +19,16 @@ public class UpdateMovieCommandHandler(IMovieRepository movieRepository)
 {
     public async Task<Movie?> Handle(UpdateMovieCommand request, CancellationToken cancellationToken)
     {
-        var movie = await movieRepository.GetById(request.MovieId, cancellationToken);
+        var movie = (await movieRepository.GetById(new MovieId(request.MovieId), cancellationToken))
+            .MatchUnsafe(m => m, () => null);
         if (movie is null)
         {
             return null;
         }
 
-        var movieWithSameTitle = await movieRepository.GetByTitle(request.Title, cancellationToken);
-        if (movieWithSameTitle is not null && movieWithSameTitle.Id != request.MovieId)
+        var sameTitle = await movieRepository.GetByTitle(request.Title, cancellationToken);
+        var isDuplicate = sameTitle.Match(m => m.Id != movie.Id, () => false);
+        if (isDuplicate)
         {
             throw new ArgumentException($"Movie with title '{request.Title}' already exists");
         }

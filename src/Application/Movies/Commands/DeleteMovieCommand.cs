@@ -1,4 +1,6 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Domain.Movies;
+using LanguageExt;
 using MediatR;
 
 namespace Application.Movies.Commands;
@@ -13,7 +15,8 @@ public class DeleteMovieCommandHandler(IMovieRepository movieRepository)
 {
     public async Task<bool> Handle(DeleteMovieCommand request, CancellationToken cancellationToken)
     {
-        var movie = await movieRepository.GetById(request.MovieId, cancellationToken);
+        var movie = (await movieRepository.GetById(new MovieId(request.MovieId), cancellationToken))
+            .MatchUnsafe(m => m, () => null);
         if (movie is null)
         {
             return false;

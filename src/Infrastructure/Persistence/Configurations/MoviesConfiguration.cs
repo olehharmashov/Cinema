@@ -11,6 +11,8 @@ public class MoviesConfiguration : IEntityTypeConfiguration<Movie>
     {
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.Id).HasConversion(x => x.Value, x => new MovieId(x));
+
         builder.Property(x => x.Title)
             .HasColumnType("varchar(255)")
             .IsRequired();
@@ -38,3 +40,4 @@ public class MoviesConfiguration : IEntityTypeConfiguration<Movie>
             .IsRequired();
     }
 }
+
