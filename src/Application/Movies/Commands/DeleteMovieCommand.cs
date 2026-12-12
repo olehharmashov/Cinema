@@ -1,28 +1,43 @@
 ﻿using Application.Common.Interfaces.Repositories;
+using Application.Movies.Exceptions;
 using Domain.Movies;
 using LanguageExt;
 using MediatR;
 
 namespace Application.Movies.Commands;
 
-public record DeleteMovieCommand : IRequest<bool>
+public record DeleteMovieCommand : IRequest<Either<MovieException, Movie>>
 {
     public required Guid MovieId { get; init; }
 }
 
 public class DeleteMovieCommandHandler(IMovieRepository movieRepository)
-    : IRequestHandler<DeleteMovieCommand, bool>
+    : IRequestHandler<DeleteMovieCommand, Either<MovieException, Movie>>
 {
-    public async Task<bool> Handle(DeleteMovieCommand request, CancellationToken cancellationToken)
+    public async Task<Either<MovieException, Movie>> Handle(
+        DeleteMovieCommand request,
+        CancellationToken cancellationToken)
     {
-        var movie = (await movieRepository.GetById(new MovieId(request.MovieId), cancellationToken))
-            .MatchUnsafe(m => m, () => null);
-        if (movie is null)
-        {
-            return false;
-        }
+        var movieId = new MovieId(request.MovieId);
+        var movie = await movieRepository.GetById(movieId, cancellationToken);
 
-        await movieRepository.Delete(movie, cancellationToken);
-        return true;
+        return await movie.MatchAsync(
+            m => DeleteEntity(m, cancellationToken),
+            () => new MovieNotFoundException(movieId));
+    }
+
+    private async Task<Either<MovieException, Movie>> DeleteEntity(
+        Movie movie,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await movieRepository.Delete(movie, cancellationToken);
+            return movie;
+        }
+        catch (Exception exception)
+        {
+            return new MovieUnhandledException(movie.Id, exception);
+        }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using Api.Dtos;
+using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Movies.Commands;
-using Application.Movies.Exceptions;
 using Domain.Movies;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +25,7 @@ public class MoviesController(
     public async Task<ActionResult<MovieDto>> GetMovie(Guid id, CancellationToken cancellationToken)
     {
         var movie = await movieQueries.GetById(new MovieId(id), cancellationToken);
+
         return movie.Match<ActionResult<MovieDto>>(
             m => MovieDto.FromDomainModel(m),
             () => NotFound());
@@ -44,15 +45,10 @@ public class MoviesController(
         };
 
         var result = await sender.Send(input, cancellationToken);
+
         return result.Match<ActionResult<MovieDto>>(
-            movie =>
-            {
-                var dto = MovieDto.FromDomainModel(movie);
-                return CreatedAtAction(nameof(GetMovie), new { id = dto.Id }, dto);
-            },
-            error => error is MovieAlreadyExistsException
-                ? Conflict(error.Message)
-                : StatusCode(StatusCodes.Status500InternalServerError, error.Message));
+            m => CreatedAtAction(nameof(GetMovie), new { id = m.Id.Value }, MovieDto.FromDomainModel(m)),
+            e => e.ToObjectResult());
     }
 
     [HttpPut("{id:guid}")]
@@ -70,32 +66,20 @@ public class MoviesController(
             AgeRating = request.AgeRating
         };
 
-        try
-        {
-            var movie = await sender.Send(input, cancellationToken);
-            if (movie is null)
-            {
-                return NotFound();
-            }
+        var result = await sender.Send(input, cancellationToken);
 
-            return MovieDto.FromDomainModel(movie);
-        }
-        catch (ArgumentException exception)
-        {
-            return Conflict(exception.Message);
-        }
+        return result.Match<ActionResult<MovieDto>>(
+            m => MovieDto.FromDomainModel(m),
+            e => e.ToObjectResult());
     }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteMovie(Guid id, CancellationToken cancellationToken)
     {
-        var deleted = await sender.Send(new DeleteMovieCommand { MovieId = id }, cancellationToken);
-        if (!deleted)
-        {
-            return NotFound();
-        }
+        var result = await sender.Send(new DeleteMovieCommand { MovieId = id }, cancellationToken);
 
-        return NoContent();
+        return result.Match<IActionResult>(
+            _ => NoContent(),
+            e => e.ToObjectResult());
     }
 }
-
