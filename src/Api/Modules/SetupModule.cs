@@ -1,14 +1,17 @@
-﻿using Api.Modules.Errors;
+﻿using System.Text.Json.Serialization;
+using Api.Modules.Errors;
+using Api.Settings;
 
 namespace Api.Modules;
 
 public static class SetupModule
 {
-    public static void SetupServices(this IServiceCollection services)
+    public static void SetupServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.Configure<ApplicationSettings>(configuration);
         services.AddControllers(options => options.Filters.Add<ValidationExceptionFilter>())
             .AddJsonOptions(options =>
-                options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddCors();
     }
 
@@ -22,5 +25,3 @@ public static class SetupModule
                     .AllowCredentials()));
     }
 }
-
-

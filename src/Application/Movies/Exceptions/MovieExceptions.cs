@@ -1,4 +1,5 @@
-﻿using Domain.Movies;
+﻿using Domain.Genres;
+using Domain.Movies;
 
 namespace Application.Movies.Exceptions;
 
@@ -13,6 +14,12 @@ public class MovieAlreadyExistsException(MovieId movieId)
 
 public class MovieNotFoundException(MovieId movieId)
     : MovieException(movieId, $"Movie not found under id {movieId}");
+
+public class MovieGenresNotFoundException(MovieId movieId, IReadOnlyList<GenreId> missingGenreIds)
+    : MovieException(movieId, $"Genres not found: {string.Join(", ", missingGenreIds)}")
+{
+    public IReadOnlyList<GenreId> MissingGenreIds { get; } = missingGenreIds;
+}
 
 public class MovieUnhandledException(MovieId movieId, Exception? innerException = null)
     : MovieException(movieId, $"Unhandled exception under id {movieId}", innerException);

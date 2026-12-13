@@ -20,6 +20,10 @@ public class MoviesConfiguration : IEntityTypeConfiguration<Movie>
         builder.HasIndex(x => x.Title)
             .IsUnique();
 
+        builder.Property(x => x.Description)
+            .HasColumnType("varchar(500)")
+            .IsRequired();
+
         builder.Property(x => x.DurationMinutes)
             .HasColumnType("integer")
             .IsRequired();
@@ -34,10 +38,19 @@ public class MoviesConfiguration : IEntityTypeConfiguration<Movie>
             .HasColumnType("varchar(50)")
             .IsRequired();
 
+        builder.OwnsOne(x => x.Attributes, owned =>
+        {
+            owned.ToJson("attributes");
+        });
+
         builder.Property(x => x.CreatedAt)
             .HasConversion(new DateTimeUtcConverter())
             .HasDefaultValueSql("timezone('utc', now())")
             .IsRequired();
+
+        builder.Property(x => x.UpdatedAt)
+            .HasConversion(new DateTimeUtcConverter())
+            .HasColumnType("timestamp with time zone")
+            .IsRequired(false);
     }
 }
-

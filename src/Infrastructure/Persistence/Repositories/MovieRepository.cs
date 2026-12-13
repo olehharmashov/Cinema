@@ -10,12 +10,18 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
 {
     public async Task<IReadOnlyList<Movie>> GetAll(CancellationToken cancellationToken)
     {
-        return await context.Movies.AsNoTracking().ToListAsync(cancellationToken);
+        return await context.Movies
+            .AsNoTracking()
+            .Include(x => x.Genres!)
+            .ThenInclude(x => x.Genre)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Option<Movie>> GetById(MovieId id, CancellationToken cancellationToken)
     {
         var entity = await context.Movies
+            .Include(x => x.Genres!)
+            .ThenInclude(x => x.Genre)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         return entity ?? Option<Movie>.None;
@@ -32,7 +38,10 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         DateTime? createdAtTo,
         CancellationToken cancellationToken)
     {
-        IQueryable<Movie> query = context.Movies.AsNoTracking();
+        IQueryable<Movie> query = context.Movies
+            .AsNoTracking()
+            .Include(x => x.Genres!)
+            .ThenInclude(x => x.Genre);
 
         if (!string.IsNullOrWhiteSpace(title))
         {
@@ -81,11 +90,6 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         return await query.ToListAsync(cancellationToken);
     }
 
-    private static DateTime NormalizeToUtc(DateTime value) =>
-        value.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
-            : value.ToUniversalTime();
-
     public async Task<Option<Movie>> GetByTitle(string title, CancellationToken cancellationToken)
     {
         var entity = await context.Movies
@@ -113,8 +117,9 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         context.Movies.Remove(movie);
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    private static DateTime NormalizeToUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime();
 }
-
-
-
-

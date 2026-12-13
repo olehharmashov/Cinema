@@ -22,10 +22,36 @@ namespace Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Genres.Genre", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_genres");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_genres_name");
+
+                    b.ToTable("genres", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Movies.Movie", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -40,6 +66,11 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("timezone('utc', now())");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer")
                         .HasColumnName("duration_minutes");
@@ -53,6 +84,10 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("title");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.HasKey("Id")
                         .HasName("pk_movies");
 
@@ -61,6 +96,125 @@ namespace Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_movies_title");
 
                     b.ToTable("movies", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Movies.MovieGenre", b =>
+                {
+                    b.Property<Guid>("MovieId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("movie_id");
+
+                    b.Property<Guid>("GenreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("genre_id");
+
+                    b.HasKey("MovieId", "GenreId")
+                        .HasName("pk_movie_genres");
+
+                    b.HasIndex("GenreId")
+                        .HasDatabaseName("ix_movie_genres_genre_id");
+
+                    b.ToTable("movie_genres", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Movies.MovieImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("MovieId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("movie_id");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("original_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_movie_images");
+
+                    b.HasIndex("MovieId")
+                        .HasDatabaseName("ix_movie_images_movie_id");
+
+                    b.ToTable("movie_images", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Movies.Movie", b =>
+                {
+                    b.OwnsOne("Domain.Movies.MovieAttributes", "Attributes", b1 =>
+                        {
+                            b1.Property<Guid>("MovieId");
+
+                            b1.Property<decimal?>("BudgetMillions");
+
+                            b1.Property<string>("Country");
+
+                            b1.Property<string>("Director");
+
+                            b1.Property<string>("Language");
+
+                            b1.HasKey("MovieId");
+
+                            b1.ToTable("movies");
+
+                            b1
+                                .ToJson("attributes")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MovieId")
+                                .HasConstraintName("fk_movies_movies_id");
+                        });
+
+                    b.Navigation("Attributes")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Movies.MovieGenre", b =>
+                {
+                    b.HasOne("Domain.Genres.Genre", "Genre")
+                        .WithMany("Movies")
+                        .HasForeignKey("GenreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_movie_genres_genres_genre_id");
+
+                    b.HasOne("Domain.Movies.Movie", "Movie")
+                        .WithMany("Genres")
+                        .HasForeignKey("MovieId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_movie_genres_movies_movie_id");
+
+                    b.Navigation("Genre");
+
+                    b.Navigation("Movie");
+                });
+
+            modelBuilder.Entity("Domain.Movies.MovieImage", b =>
+                {
+                    b.HasOne("Domain.Movies.Movie", "Movie")
+                        .WithMany("Images")
+                        .HasForeignKey("MovieId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_movie_images_movies_movie_id");
+
+                    b.Navigation("Movie");
+                });
+
+            modelBuilder.Entity("Domain.Genres.Genre", b =>
+                {
+                    b.Navigation("Movies");
+                });
+
+            modelBuilder.Entity("Domain.Movies.Movie", b =>
+                {
+                    b.Navigation("Genres");
+
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }

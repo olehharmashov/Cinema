@@ -24,6 +24,14 @@ public class MoviesController(
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<MovieDto>> GetMovie(Guid id, CancellationToken cancellationToken)
     {
+        if (id == Guid.Empty)
+        {
+            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["id"] = ["Movie id cannot be empty."]
+            }));
+        }
+
         var movie = await movieQueries.GetById(new MovieId(id), cancellationToken);
 
         return movie.Match<ActionResult<MovieDto>>(
@@ -58,9 +66,12 @@ public class MoviesController(
         var input = new CreateMovieCommand
         {
             Title = request.Title,
+            Description = request.Description,
             DurationMinutes = request.DurationMinutes,
             ReleaseDate = request.ReleaseDate,
-            AgeRating = request.AgeRating
+            AgeRating = request.AgeRating,
+            GenreIds = request.GenreIds,
+            Attributes = request.Attributes?.ToDomainModel()
         };
 
         var result = await sender.Send(input, cancellationToken);
@@ -70,19 +81,21 @@ public class MoviesController(
             e => e.ToObjectResult());
     }
 
-    [HttpPut("{id:guid}")]
+    [HttpPut]
     public async Task<ActionResult<MovieDto>> UpdateMovie(
-        Guid id,
         [FromBody] UpdateMovieDto request,
         CancellationToken cancellationToken)
     {
         var input = new UpdateMovieCommand
         {
-            MovieId = id,
+            MovieId = request.Id,
             Title = request.Title,
+            Description = request.Description,
             DurationMinutes = request.DurationMinutes,
             ReleaseDate = request.ReleaseDate,
-            AgeRating = request.AgeRating
+            AgeRating = request.AgeRating,
+            GenreIds = request.GenreIds,
+            Attributes = request.Attributes?.ToDomainModel()
         };
 
         var result = await sender.Send(input, cancellationToken);
@@ -99,6 +112,35 @@ public class MoviesController(
 
         return result.Match<IActionResult>(
             _ => NoContent(),
+            e => e.ToObjectResult());
+    }
+
+    [HttpPost("{id:guid}/images")]
+    public async Task<ActionResult<MovieImageDto>> UploadMovieImage(
+        Guid id,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["file"] = ["File is required and cannot be empty."]
+            }));
+        }
+
+        await using var stream = file.OpenReadStream();
+        var input = new UploadMovieImageCommand
+        {
+            MovieId = id,
+            OriginalName = file.FileName,
+            FileStream = stream
+        };
+
+        var result = await sender.Send(input, cancellationToken);
+
+        return result.Match<ActionResult<MovieImageDto>>(
+            image => Created($"/movies/{id}/images/{image.Id.Value}", MovieImageDto.FromDomainModel(image)),
             e => e.ToObjectResult());
     }
 }

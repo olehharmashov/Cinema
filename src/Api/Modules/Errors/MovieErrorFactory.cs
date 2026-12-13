@@ -12,7 +12,7 @@ public static class MovieErrorFactory
             StatusCode = error switch
             {
                 MovieAlreadyExistsException => StatusCodes.Status409Conflict,
-                MovieNotFoundException => StatusCodes.Status404NotFound,
+                MovieNotFoundException or MovieGenresNotFoundException => StatusCodes.Status404NotFound,
                 MovieUnhandledException => StatusCodes.Status500InternalServerError,
                 _ => throw new NotImplementedException("Movie error handler is not implemented.")
             }

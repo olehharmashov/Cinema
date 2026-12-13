@@ -1,4 +1,5 @@
-﻿using Infrastructure.Persistence;
+﻿using Application.Common.Interfaces.Services;
+using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -25,6 +26,7 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
         builder.ConfigureTestServices(services =>
         {
             RegisterDatabase(services);
+            RegisterTestDoubles(services);
         }).ConfigureAppConfiguration((_, config) =>
         {
             config
@@ -47,6 +49,13 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
                 builder => builder.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName))
             .UseSnakeCaseNamingConvention()
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
+    }
+
+    private static void RegisterTestDoubles(IServiceCollection services)
+    {
+        services.RemoveServiceByType(typeof(INotificationService));
+        services.AddSingleton<InMemoryNotificationService>();
+        services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<InMemoryNotificationService>());
     }
 
     public Task InitializeAsync()

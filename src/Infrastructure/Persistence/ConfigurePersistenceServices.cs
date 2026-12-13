@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces.Queries;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ public static class ConfigurePersistenceServices
                 warnings.Ignore(RelationalEventId.PendingModelChangesWarning);
             }));
 
+        services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<ApplicationDbContextInitialiser>();
         services.AddRepositories();
     }
@@ -38,7 +40,12 @@ public static class ConfigurePersistenceServices
         services.AddScoped<MovieRepository>();
         services.AddScoped<IMovieRepository>(provider => provider.GetRequiredService<MovieRepository>());
         services.AddScoped<IMovieQueries>(provider => provider.GetRequiredService<MovieRepository>());
+
+        services.AddScoped<GenreRepository>();
+        services.AddScoped<IGenreRepository>(provider => provider.GetRequiredService<GenreRepository>());
+        services.AddScoped<IGenreQueries>(provider => provider.GetRequiredService<GenreRepository>());
+
+        services.AddScoped<IMovieGenreRepository, MovieGenreRepository>();
+        services.AddScoped<IMovieImageRepository, MovieImageRepository>();
     }
 }
-
-
