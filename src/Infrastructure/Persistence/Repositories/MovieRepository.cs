@@ -21,6 +21,71 @@ public class MovieRepository(ApplicationDbContext context) : IMovieRepository, I
         return entity ?? Option<Movie>.None;
     }
 
+    public async Task<IReadOnlyList<Movie>> Filter(
+        string? title,
+        int? durationMinutesFrom,
+        int? durationMinutesTo,
+        DateTime? releaseDateFrom,
+        DateTime? releaseDateTo,
+        AgeRating? ageRating,
+        DateTime? createdAtFrom,
+        DateTime? createdAtTo,
+        CancellationToken cancellationToken)
+    {
+        IQueryable<Movie> query = context.Movies.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            query = query.Where(x => EF.Functions.ILike(x.Title, $"%{title}%"));
+        }
+
+        if (durationMinutesFrom.HasValue)
+        {
+            query = query.Where(x => x.DurationMinutes >= durationMinutesFrom.Value);
+        }
+
+        if (durationMinutesTo.HasValue)
+        {
+            query = query.Where(x => x.DurationMinutes <= durationMinutesTo.Value);
+        }
+
+        if (releaseDateFrom.HasValue)
+        {
+            var from = NormalizeToUtc(releaseDateFrom.Value);
+            query = query.Where(x => x.ReleaseDate >= from);
+        }
+
+        if (releaseDateTo.HasValue)
+        {
+            var to = NormalizeToUtc(releaseDateTo.Value);
+            query = query.Where(x => x.ReleaseDate <= to);
+        }
+
+        if (ageRating.HasValue)
+        {
+            query = query.Where(x => x.AgeRating == ageRating.Value);
+        }
+
+        if (createdAtFrom.HasValue)
+        {
+            var from = NormalizeToUtc(createdAtFrom.Value);
+            query = query.Where(x => x.CreatedAt >= from);
+        }
+
+        if (createdAtTo.HasValue)
+        {
+            var to = NormalizeToUtc(createdAtTo.Value);
+            query = query.Where(x => x.CreatedAt <= to);
+        }
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
+    private static DateTime NormalizeToUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime();
+
     public async Task<Option<Movie>> GetByTitle(string title, CancellationToken cancellationToken)
     {
         var entity = await context.Movies

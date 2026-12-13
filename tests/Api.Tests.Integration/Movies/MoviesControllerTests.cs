@@ -127,6 +127,114 @@ public class MoviesControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldUpdateMovieWithSameTitle()
+    {
+        // Arrange
+        var request = new UpdateMovieDto(
+            Title: _secondTestMovie.Title,
+            DurationMinutes: _thirdTestMovie.DurationMinutes,
+            ReleaseDate: _thirdTestMovie.ReleaseDate,
+            AgeRating: _thirdTestMovie.AgeRating);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_updateMovieRoute, request, TestExtensions.JsonOptions);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var responseDto = await response.Content.ReadFromJsonAsync<MovieDto>(TestExtensions.JsonOptions);
+        responseDto.Should().NotBeNull();
+        responseDto!.Id.Should().Be(_secondTestMovie.Id.Value);
+
+        var dbMovie = await Context.Movies.FirstOrDefaultAsync(x => x.Id == _secondTestMovie.Id);
+        dbMovie.Should().NotBeNull();
+        dbMovie!.Title.Should().Be(_secondTestMovie.Title);
+        dbMovie.DurationMinutes.Should().Be(_thirdTestMovie.DurationMinutes);
+        dbMovie.ReleaseDate.Should().Be(_thirdTestMovie.ReleaseDate);
+        dbMovie.AgeRating.Should().Be(_thirdTestMovie.AgeRating);
+    }
+
+    [Fact]
+    public async Task ShouldNotUpdateMovieBecauseRequestIsInvalid()
+    {
+        // Arrange
+        var request = new UpdateMovieDto(
+            Title: "",
+            DurationMinutes: 0,
+            ReleaseDate: new DateTime(1500, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            AgeRating: AgeRating.G);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_updateMovieRoute, request, TestExtensions.JsonOptions);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var dbMovie = await Context.Movies.FirstOrDefaultAsync(x => x.Id == _secondTestMovie.Id);
+        dbMovie.Should().NotBeNull();
+        dbMovie!.Title.Should().Be(_secondTestMovie.Title);
+        dbMovie.DurationMinutes.Should().Be(_secondTestMovie.DurationMinutes);
+        dbMovie.ReleaseDate.Should().Be(_secondTestMovie.ReleaseDate);
+        dbMovie.AgeRating.Should().Be(_secondTestMovie.AgeRating);
+    }
+
+    [Fact]
+    public async Task ShouldGetAllMovies()
+    {
+        // Arrange
+        await Context.Movies.AddAsync(_firstTestMovie);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        // Act
+        var response = await Client.GetAsync(_createMovieRoute);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var movies = await response.Content.ReadFromJsonAsync<List<MovieDto>>(TestExtensions.JsonOptions);
+        movies.Should().NotBeNull();
+        movies!.Should().HaveCount(2);
+        movies.Select(x => x.Id).Should().BeEquivalentTo([_firstTestMovie.Id.Value, _secondTestMovie.Id.Value]);
+    }
+
+    [Fact]
+    public async Task ShouldGetMovieById()
+    {
+        // Act
+        var response = await Client.GetAsync(_updateMovieRoute);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var responseDto = await response.Content.ReadFromJsonAsync<MovieDto>(TestExtensions.JsonOptions);
+        responseDto.Should().NotBeNull();
+
+        var dbMovie = await Context.Movies.FirstOrDefaultAsync(x => x.Id == _secondTestMovie.Id);
+        dbMovie.Should().NotBeNull();
+        responseDto!.Id.Should().Be(dbMovie!.Id.Value);
+        responseDto.Title.Should().Be(dbMovie.Title);
+        responseDto.DurationMinutes.Should().Be(dbMovie.DurationMinutes);
+        responseDto.ReleaseDate.Should().Be(dbMovie.ReleaseDate);
+        responseDto.AgeRating.Should().Be(dbMovie.AgeRating);
+    }
+
+    [Fact]
+    public async Task ShouldNotGetMovieBecauseMovieNotFound()
+    {
+        // Arrange
+        var nonExistentRoute = $"movies/{MovieId.New()}";
+
+        // Act
+        var response = await Client.GetAsync(nonExistentRoute);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ShouldNotUpdateMovieBecauseTitleAlreadyTaken()
     {
         // Arrange

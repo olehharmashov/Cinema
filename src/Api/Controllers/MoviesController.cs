@@ -31,6 +31,25 @@ public class MoviesController(
             () => NotFound());
     }
 
+    [HttpPost("filter")]
+    public async Task<ActionResult<IReadOnlyList<MovieDto>>> FilterMovies(
+        [FromBody] SearchMovieDto request,
+        CancellationToken cancellationToken)
+    {
+        var movies = await movieQueries.Filter(
+            request.Title,
+            request.DurationMinutesFrom,
+            request.DurationMinutesTo,
+            request.ReleaseDateFrom,
+            request.ReleaseDateTo,
+            request.AgeRating,
+            request.CreatedAtFrom,
+            request.CreatedAtTo,
+            cancellationToken);
+
+        return movies.Select(MovieDto.FromDomainModel).ToList();
+    }
+
     [HttpPost]
     public async Task<ActionResult<MovieDto>> CreateMovie(
         [FromBody] CreateMovieDto request,

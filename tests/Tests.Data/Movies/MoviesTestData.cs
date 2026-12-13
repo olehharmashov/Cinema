@@ -6,22 +6,29 @@ public static class MoviesTestData
 {
     public static Movie FirstTestMovie() => Movie.New(
         MovieId.New(),
-        "First test movie",
-        120,
-        new DateTime(2020, 1, 15, 0, 0, 0, DateTimeKind.Utc),
-        AgeRating.PG13);
+        "Star Odyssey",
+        95,
+        new DateTime(2010, 5, 10, 0, 0, 0, DateTimeKind.Utc),
+        AgeRating.PG);
 
     public static Movie SecondTestMovie() => Movie.New(
         MovieId.New(),
-        "Second test movie",
-        95,
-        new DateTime(2015, 6, 20, 0, 0, 0, DateTimeKind.Utc),
-        AgeRating.PG);
+        "Starlight Express",
+        120,
+        new DateTime(2015, 8, 20, 0, 0, 0, DateTimeKind.Utc),
+        AgeRating.PG13);
 
     public static Movie ThirdTestMovie() => Movie.New(
         MovieId.New(),
-        "Third test movie",
-        145,
-        new DateTime(2022, 11, 5, 0, 0, 0, DateTimeKind.Utc),
+        "Dark Horizon",
+        150,
+        new DateTime(2020, 3, 15, 0, 0, 0, DateTimeKind.Utc),
+        AgeRating.PG13);
+
+    public static Movie FourthTestMovie() => Movie.New(
+        MovieId.New(),
+        "Midnight Runner",
+        180,
+        new DateTime(2023, 11, 1, 0, 0, 0, DateTimeKind.Utc),
         AgeRating.R);
 }
