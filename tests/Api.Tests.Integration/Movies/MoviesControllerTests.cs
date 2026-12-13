@@ -50,10 +50,31 @@ public class MoviesControllerTests : BaseIntegrationTest, IAsyncLifetime
 
         var dbMovie = await Context.Movies.FirstOrDefaultAsync(x => x.Id == new MovieId(responseDto!.Id));
         dbMovie.Should().NotBeNull();
-        dbMovie!.Title.Should().Be(request.Title);
-        dbMovie.DurationMinutes.Should().Be(request.DurationMinutes);
-        dbMovie.ReleaseDate.Should().Be(request.ReleaseDate);
-        dbMovie.AgeRating.Should().Be(request.AgeRating);
+        dbMovie!.Title.Should().Be(_firstTestMovie.Title);
+        dbMovie.DurationMinutes.Should().Be(_firstTestMovie.DurationMinutes);
+        dbMovie.ReleaseDate.Should().Be(_firstTestMovie.ReleaseDate);
+        dbMovie.AgeRating.Should().Be(_firstTestMovie.AgeRating);
+    }
+
+    [Fact]
+    public async Task ShouldNotCreateMovieBecauseTitleAlreadyTaken()
+    {
+        // Arrange
+        var request = new CreateMovieDto(
+            Title: _secondTestMovie.Title,
+            DurationMinutes: _secondTestMovie.DurationMinutes,
+            ReleaseDate: _secondTestMovie.ReleaseDate,
+            AgeRating: _secondTestMovie.AgeRating);
+
+        // Act
+        var response = await Client.PostAsJsonAsync(_createMovieRoute, request, TestExtensions.JsonOptions);
+
+        // Assert
+        response.IsSuccessStatusCode.Should().BeFalse();
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var dbMovie = await Context.Movies.SingleAsync(x => x.Title == _secondTestMovie.Title);
+        dbMovie.Id.Should().Be(_secondTestMovie.Id);
     }
 
     public async Task InitializeAsync()
